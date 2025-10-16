@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rainfall Prediction</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>Annual & District-wise Rainfall Record</h1>
+        <p>Model Accuracy: <strong>{{ accuracy }}%</strong></p>
+<div class="card mt-4">
+  <div class="card-body">
+    <h4 class="card-title">📊 Model Performance</h4>
+      <p><strong>R² Score:</strong> {{ accuracy }}%</p>
+      <p><strong>MAE:</strong> {{ mae }} mm</p>
+      <p><strong>RMSE:</strong> {{ rmse }} mm</p>
+  </div>
+</div>
+        <!-- State Selection -->
+        <div class="input-row">
+            <label for="state">Select State:</label>
+            <select id="state">
+                <option value="" disabled selected>Choose State</option>
+                {% for state in states %}
+                    <option value="{{ state }}">{{ state }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- District Section -->
+        <div id="districtSection" style="display: none;">
+            <div class="input-row">
+                <label for="district">Select District:</label>
+                <select id="district"></select>
+            </div>
+
+            <div class="btn-group">
+                <button id="predictBtn">Predict Rainfall</button>
+                <button id="visualizeBtn">Show Visualization</button>
+            </div>
+        </div>
+
+        <div id="result"></div>
+        <div id="graphContainer"></div>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            $('#state').change(function() {
+                let selectedState = $(this).val();
+                $.ajax({
+                    url: '/districts',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ state: selectedState }),
+                    success: function(data) {
+                        $('#district').html('<option value="" disabled selected>Select District</option>');
+                        data.forEach(d => $('#district').append(`<option value="${d}">${d}</option>`));
+                        $('#districtSection').show();
+                    }
+                });
+            });
+
+            $('#predictBtn').click(function() {
+                let district = $('#district').val();
+                $.ajax({
+                    url: '/predict',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ district: district }),
+                    success: function(data) {
+                        $('#result').html(`<p>Predicted Annual Rainfall: <strong>${data.prediction} mm</strong></p>`);
+                    }
+                });
+            });
+
+            $('#visualizeBtn').click(function() {
+                let district = $('#district').val();
+                $.ajax({
+                    url: '/visualize',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ district: district }),
+                    success: function(data) {
+                        $('#graphContainer').html(data.graph);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
